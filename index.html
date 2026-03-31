@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Deenify | Premium Islamic AI Assistant</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Cropper.js for image cropping -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #eef2f5;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            transition: background 0.2s, color 0.2s;
+        }
+        /* Light & Dark Themes - Both have proper backgrounds and borders */
+        body.light {
+            --bg-body: #eef2f5;
+            --card-bg: #ffffff;
+            --sidebar-bg: #f8fafc;
+            --border: #e2e8f0;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --bubble-user: #1e4a3b;
+            --bubble-bot: #f1f5f9;
+            --hover: #f1f5f9;
+            --icon: #2c6e5c;
+            --input-bg: #ffffff;
+            --shadow: 0 4px 12px rgba(0,0,0,0.05);
+            --header-bg: #ffffff;
+            --btn-hover: #e2e8f0;
+        }
+        body.dark {
+            --bg-body: #0f172a;
+            --card-bg: #1e293b;
+            --sidebar-bg: #0f172a;
+            --border: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --bubble-user: #2c6e5c;
+            --bubble-bot: #1e293b;
+            --hover: #334155;
+            --icon: #6ee7b7;
+            --input-bg: #1e293b;
+            --shadow: 0 4px 12px rgba(0,0,0,0.3);
+            --header-bg: #1e293b;
+            --btn-hover: #475569;
+        }
+        body { background: var(--bg-body); color: var(--text-primary); }
+        .app-container {
+            width: 100%;
+            max-width: 1300px;
+            height: 90vh;
+            max-height: 750px;
+            background: var(--card-bg);
+            border-radius: 28px;
+            box-shadow: 0 20px 35px -10px rgba(0,0,0,0.15);
+            overflow: hidden;
+            display: flex;
+            position: relative;
+        }
+        /* Login Overlay */
+        .login-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .login-card {
+            background: var(--card-bg);
+            max-width: 400px;
+            width: 90%;
+            padding: 36px 28px;
+            border-radius: 32px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+        .login-logo { width: 64px; height: 64px; background: #1a3c34; border-radius: 20px; margin: 0 auto 16px; overflow: hidden; }
+        .login-logo img { width: 100%; height: 100%; object-fit: cover; }
+        .login-card h2 { font-size: 26px; margin-bottom: 6px; }
+        .input-group { margin-bottom: 18px; text-align: left; }
+        .input-group label { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+        .input-group input {
+            width: 100%; padding: 12px 16px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            font-family: inherit;
+            outline: none;
+        }
+        .login-btn {
+            width: 100%; padding: 12px;
+            background: #2c6e5c;
+            border: none;
+            border-radius: 40px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .login-btn:hover { background: #1e5244; }
+
+        /* Main UI */
+        .main-chat-ui { display: none; width: 100%; height: 100%; flex-direction: row; }
+
+        /* Top Bar: 3-line (left) and + icon (right) */
+        .top-bar-premium {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 60px;
+            background: var(--header-bg);
+            border-bottom: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 15;
+        }
+        .menu-icon-only, .new-chat-icon-top {
+            background: transparent;
+            border: none;
+            font-size: 22px;
+            cursor: pointer;
+            color: var(--icon);
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .menu-icon-only:hover, .new-chat-icon-top:hover { background: var(--hover); }
+
+        /* Sidebar - Premium with proper background */
+        .sidebar-premium {
+            position: absolute;
+            left: 0;
+            top: 60px;
+            bottom: 0;
+            width: 280px;
+            background: var(--sidebar-bg);
+            border-right: 2px solid var(--border);
+            transform: translateX(-100%);
+            transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            padding: 20px 16px;
+            gap: 8px;
+            box-shadow: var(--shadow);
+        }
+        .sidebar-premium.open { transform: translateX(0); }
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--border);
+            margin-bottom: 16px;
+        }
+        .sidebar-logo {
+            width: 40px; height: 40px;
+            background: #1a3c34;
+            border-radius: 14px;
+            overflow: hidden;
+        }
+        .sidebar-logo img { width: 100%; height: 100%; object-fit: cover; }
+        .sidebar-brand {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .sidebar-brand span { color: #2c6e5c; }
+        .premium-btn {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            border-radius: 16px;
+            background: transparent;
+            border: none;
+            width: 100%;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: left;
+        }
+        .premium-btn i { width: 24px; font-size: 18px; color: var(--icon); }
+        .premium-btn:hover { background: var(--hover); }
+        .divider { height: 2px; background: var(--border); margin: 12px 0; }
+        .logout-item {
+            margin-top: auto;
+            border-top: 2px solid var(--border);
+            padding-top: 16px;
+        }
+        .user-info-mini {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: var(--hover);
+            border-radius: 20px;
+            margin-top: 8px;
+            border: 1px solid var(--border);
+        }
+        .user-avatar-side {
+            width: 42px; height: 42px;
+            border-radius: 50%;
+            background: #2c6e5c;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: white;
+            font-weight: bold;
+        }
+        /* Chat Area */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--card-bg);
+            margin-top: 60px;
+            height: calc(100% - 60px);
+        }
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .message { display: flex; gap: 12px; animation: fadeIn 0.2s ease; }
+        .message.user { flex-direction: row-reverse; }
+        .msg-avatar {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            background: var(--hover);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+            border: 1px solid var(--border);
+        }
+        .msg-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .bubble {
+            max-width: 70%;
+            padding: 12px 18px;
+            border-radius: 20px;
+            font-size: 14px;
+            line-height: 1.5;
+            background: var(--bubble-bot);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+        .message.user .bubble { background: var(--bubble-user); color: white; border: none; }
+        .time-stamp { font-size: 9px; color: var(--text-secondary); margin-top: 4px; display: block; }
+        .input-section { padding: 16px 24px 24px; border-top: 2px solid var(--border); background: var(--card-bg); }
+        .input-wrapper {
+            display: flex; gap: 10px;
+            background: var(--input-bg);
+            border-radius: 60px;
+            padding: 4px 4px 4px 20px;
+            border: 1px solid var(--border);
+        }
+        .input-wrapper input {
+            flex: 1; background: transparent;
+            border: none; padding: 12px 0;
+            font-size: 14px; outline: none;
+            color: var(--text-primary);
+        }
+        .send-action {
+            width: 44px; height: 44px;
+            background: #2c6e5c;
+            border: none; border-radius: 50%;
+            color: white; cursor: pointer;
+        }
+        .typing-indicator { display: flex; gap: 5px; padding: 10px 16px; background: var(--bubble-bot); border-radius: 20px; width: fit-content; border: 1px solid var(--border); }
+        .typing-dot { width: 6px; height: 6px; background: var(--icon); border-radius: 50%; animation: pulse 1.2s infinite; }
+        @keyframes pulse { 0%,100%{ opacity: 0.4; } 50%{ opacity: 1; } }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+
+        /* Modals Premium */
+        .modal-overlay {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(6px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 2000;
+        }
+        .modal-card {
+            background: var(--card-bg);
+            max-width: 500px; width: 90%;
+            border-radius: 32px;
+            padding: 28px;
+            color: var(--text-primary);
+            box-shadow: 0 25px 40px rgba(0,0,0,0.3);
+            border: 1px solid var(--border);
+        }
+        .profile-pic-upload {
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            background: var(--hover);
+            margin: 0 auto 20px;
+            overflow: hidden;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--border);
+        }
+        .crop-container {
+            margin: 16px 0;
+            text-align: center;
+        }
+        .crop-image-preview {
+            max-width: 100%;
+            max-height: 300px;
+            margin: 0 auto;
+        }
+        .fb-icon-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #1877f2;
+            padding: 10px 20px;
+            border-radius: 40px;
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            margin-top: 16px;
+        }
+        .close-modal-btn {
+            background: var(--hover);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 40px;
+            margin-top: 16px;
+            width: 100%;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .history-item {
+            padding: 12px;
+            border-radius: 14px;
+            cursor: pointer;
+            margin-bottom: 8px;
+            background: var(--hover);
+            font-size: 13px;
+            border: 1px solid var(--border);
+        }
+        .history-item:hover { background: var(--border); }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: var(--border); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: var(--icon); border-radius: 10px; }
+        button { font-family: inherit; }
+    </style>
+</head>
+<body class="light">
+<div class="app-container">
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-card">
+            <div class="login-logo"><img src="https://i.postimg.cc/yNhjsYJ4/1771310158774-01.jpg" alt="Deenify"></div>
+            <h2>Deenify</h2>
+            <p style="font-size:13px;">Premium Islamic AI Assistant</p>
+            <div class="input-group"><label>Full Name</label><input type="text" id="loginName" placeholder="e.g., Abdullah"></div>
+            <div class="input-group"><label>Phone Number</label><input type="tel" id="loginPhone" placeholder="+880 1XXX XXXXXX"></div>
+            <button class="login-btn" id="doLoginBtn">Start Conversation</button>
+        </div>
+    </div>
+
+    <div class="main-chat-ui" id="mainChatUI">
+        <div class="top-bar-premium">
+            <button class="menu-icon-only" id="menuToggleBtn"><i class="fas fa-bars"></i></button>
+            <button class="new-chat-icon-top" id="newChatTopBtn"><i class="fas fa-plus-circle"></i></button>
+        </div>
+
+        <div class="sidebar-premium" id="sidebarPanel">
+            <div class="sidebar-header">
+                <div class="sidebar-logo"><img src="https://i.postimg.cc/yNhjsYJ4/1771310158774-01.jpg" alt="logo"></div>
+                <div class="sidebar-brand">Deen<span>ify</span></div>
+            </div>
+            <button class="premium-btn" id="newChatSideBtn"><i class="fas fa-plus-circle"></i> New Chat</button>
+            <div class="divider"></div>
+            <button class="premium-btn" id="profileOptionBtn"><i class="fas fa-user-edit"></i> Profile</button>
+            <button class="premium-btn" id="themeOptionBtn"><i class="fas fa-moon"></i> <span id="themeText">Dark Mode</span></button>
+            <button class="premium-btn" id="historyOptionBtn"><i class="fas fa-history"></i> Chat History</button>
+            <button class="premium-btn" id="contactOptionBtn"><i class="fas fa-headset"></i> Contact our Team</button>
+            <div class="logout-item">
+                <button class="premium-btn" id="logoutSideBtn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+                <div class="user-info-mini">
+                    <div class="user-avatar-side" id="sideAvatar">U</div>
+                    <div style="flex:1;">
+                        <div style="font-size:13px; font-weight:600;" id="sideUserName">User</div>
+                        <div style="font-size:10px; color:var(--text-secondary);" id="sideUserPhone">+880</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-area">
+            <div class="messages-container" id="messagesContainer"></div>
+            <div class="input-section">
+                <div class="input-wrapper">
+                    <input type="text" id="messageInput" placeholder="Ask about Islam, Deenify, Founder..." autocomplete="off">
+                    <button class="send-action" id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- CONFIGURATION ----------
+    const API_KEY = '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';
+    const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
+    const FACEBOOK_URL = "https://www.facebook.com/siratuljannahpost";
+    const FOUNDER_NAME = "Shamiul Islam Borson";
+
+    let currentUser = null;
+    let conversations = [];
+    let activeConversationId = null;
+    let isLoading = false;
+    let cropper = null;
+
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, m => m==='&'?'&amp;': m==='<'?'&lt;':'&gt;'); }
+    function getCurrentConv() { return conversations.find(c => c.id === activeConversationId); }
+    function generateTitleFromMessage(msg) { let trimmed = msg.trim(); if(trimmed.length > 35) trimmed = trimmed.substring(0,35) + '...'; return trimmed || 'New Chat'; }
+
+    function renderMessages() {
+        const container = document.getElementById('messagesContainer');
+        const conv = getCurrentConv();
+        if(!conv) return;
+        container.innerHTML = '';
+        conv.messages.forEach(msg => {
+            const isUser = msg.role === 'user';
+            const timeStr = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+            const div = document.createElement('div');
+            div.className = `message ${isUser ? 'user' : 'bot'}`;
+            if(isUser) {
+                let avatarHtml = `<div class="msg-avatar">${currentUser?.avatarUrl ? `<img src="${currentUser.avatarUrl}">` : `<i class="fas fa-user"></i>`}</div>`;
+                div.innerHTML = `${avatarHtml}<div class="bubble">${escapeHtml(msg.content)}<span class="time-stamp">${timeStr}</span></div>`;
+            } else {
+                div.innerHTML = `<div class="msg-avatar"><img src="https://i.postimg.cc/yNhjsYJ4/1771310158774-01.jpg" style="width:100%;height:100%;object-fit:cover;"></div><div class="bubble">${escapeHtml(msg.content)}<span class="time-stamp">${timeStr}</span></div>`;
+            }
+            container.appendChild(div);
+        });
+        if(conv.messages.length === 0) {
+            const welcome = `<div class="message bot"><div class="msg-avatar"><img src="https://i.postimg.cc/yNhjsYJ4/1771310158774-01.jpg" style="width:100%;height:100%;object-fit:cover;"></div><div class="bubble">Assalamu Alaikum. I am Deenify, your premium Islamic AI assistant. I provide clear, structured answers based on Quran and Sunnah. How may I help you today?<span class="time-stamp">Just now</span></div></div>`;
+            container.innerHTML = welcome;
+            conv.messages.push({role:'assistant', content:"Assalamu Alaikum. I am Deenify, your premium Islamic AI assistant. I provide clear, structured answers based on Quran and Sunnah. How may I help you today?"});
+        }
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function addMessageToUI(role, content, save=true) {
+        const container = document.getElementById('messagesContainer');
+        const isUser = role === 'user';
+        const timeStr = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+        const div = document.createElement('div');
+        div.className = `message ${isUser ? 'user' : 'bot'}`;
+        if(isUser) {
+            let avatarHtml = `<div class="msg-avatar">${currentUser?.avatarUrl ? `<img src="${currentUser.avatarUrl}">` : `<i class="fas fa-user"></i>`}</div>`;
+            div.innerHTML = `${avatarHtml}<div class="bubble">${escapeHtml(content)}<span class="time-stamp">${timeStr}</span></div>`;
+        } else {
+            div.innerHTML = `<div class="msg-avatar"><img src="https://i.postimg.cc/yNhjsYJ4/1771310158774-01.jpg" style="width:100%;height:100%;object-fit:cover;"></div><div class="bubble">${escapeHtml(content)}<span class="time-stamp">${timeStr}</span></div>`;
+        }
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+        if(save) {
+            const conv = getCurrentConv();
+            if(conv) {
+                conv.messages.push({role, content});
+                if(role === 'user' && conv.messages.filter(m => m.role === 'user').length === 1) {
+                    conv.title = generateTitleFromMessage(content);
+                }
+            }
+        }
+    }
+
+    function showTyping() { removeTyping(); const container = document.getElementById('messagesContainer'); const typingDiv = document.createElement('div'); typingDiv.id='typingIndicator'; typingDiv.className='message bot'; typingDiv.innerHTML = `<div class="msg-avatar"><img src="https://i.postimg.cc/yNhjsYJ4/1771310158774-01.jpg" style="width:100%;height:100%;object-fit:cover;"></div><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`; container.appendChild(typingDiv); container.scrollTop = container.scrollHeight; }
+    function removeTyping() { const el = document.getElementById('typingIndicator'); if(el) el.remove(); }
+
+    function handleSpecialQueries(msg) {
+        const lower = msg.toLowerCase();
+        if(lower.includes("founder") || lower.includes("প্রতিষ্ঠাতা") || lower.includes("shamiul") || lower.includes("borson") || lower.includes("শামিউল") || lower.includes("who created deenify"))
+            return `Siratul Jannah Foundation was established by ${FOUNDER_NAME} (Shamiul Islam Borson). He is the visionary founder and the driving force behind Deenify. His mission is to spread authentic Islamic knowledge based on Quran and Hadith.`;
+        if(lower.includes("facebook") || lower.includes("fb page") || lower.includes("পেজ") || lower.includes("facebook link"))
+            return `Our official Facebook page: ${FACEBOOK_URL}. Follow us for daily Islamic reminders and authentic knowledge.`;
+        if(lower.includes("about deenify") || lower.includes("what is deenify"))
+            return `Deenify is a premium Islamic AI assistant developed by Siratul Jannah Foundation. It provides reliable answers about Aqeedah, Fiqh, Hadith, Tafsir, and daily life matters based on Quran and authentic Sunnah. The assistant gives structured, clear, and beneficial guidance.`;
+        return null;
+    }
+
+    async function sendToAPI(messages) {
+        try {
+            const res = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}`, 'HTTP-Referer': window.location.href },
+                body: JSON.stringify({ model: 'openai/gpt-3.5-turbo', messages: messages, temperature: 0.5, max_tokens: 700 })
+            });
+            const data = await res.json();
+            if(data.choices && data.choices[0]) return data.choices[0].message.content;
+            return "I apologize, but I am unable to provide an answer at this moment. Please try again later.";
+        } catch(e) { return "Connection error. Please check your internet and try again."; }
+    }
+
+    async function sendMessage() {
+        if(isLoading) return;
+        const input = document.getElementById('messageInput');
+        const text = input.value.trim();
+        if(!text) return;
+        input.value = '';
+        let conv = getCurrentConv();
+        if(!conv) { startNewChat(); conv = getCurrentConv(); }
+        addMessageToUI('user', text, true);
+        isLoading = true;
+        showTyping();
+        
+        const specialReply = handleSpecialQueries(text);
+        if(specialReply) {
+            removeTyping();
+            addMessageToUI('assistant', specialReply, true);
+            isLoading = false;
+            return;
+        }
+        
+        const apiMessages = conv.messages.map(m => ({ role: m.role, content: m.content }));
+        const systemPrompt = `You are Deenify, a premium Islamic AI assistant by Siratul Jannah Foundation. Follow these rules strictly:
+1. Give clear, structured answers. Use bullet points or numbered lists when listing multiple points.
+2. Base answers on Quran and authentic Hadith. Mention sources when possible (e.g., "Surah Al-Baqarah 2:185", "Sahih Bukhari").
+3. Be respectful, kind, and concise but informative. Never use emojis.
+4. If unsure, say "I don't have sufficient knowledge. Please consult a scholar."
+5. Founder: Shamiul Islam Borson founded Siratul Jannah Foundation and created Deenify.
+6. Facebook page: ${FACEBOOK_URL}
+7. Respond in same language as user (Bengali or English). Keep answers well-organized and beneficial.`;
+        
+        const fullMessages = [{ role: 'system', content: systemPrompt }, ...apiMessages];
+        const reply = await sendToAPI(fullMessages);
+        removeTyping();
+        addMessageToUI('assistant', reply, true);
+        isLoading = false;
+    }
+
+    function startNewChat() {
+        if(isLoading) return;
+        const newId = 'chat_' + Date.now() + '_' + Math.random().toString(36).substr(2,8);
+        conversations.unshift({ id: newId, title: 'New Chat', messages: [] });
+        activeConversationId = newId;
+        renderMessages();
+    }
+
+    function switchConversation(id) {
+        if(isLoading) return;
+        const conv = conversations.find(c => c.id === id);
+        if(conv) { activeConversationId = id; renderMessages(); }
+    }
+
+    function showHistoryModal() {
+        if(conversations.length === 0) { alert("No chat history available."); return; }
+        const modal = document.createElement('div');
+        modal.className = 'modal-overlay';
+        modal.innerHTML = `<div class="modal-card"><h3 style="margin-bottom:16px;">Chat History</h3><div style="max-height:350px; overflow-y:auto;">${conversations.map(c => `<div class="history-item" data-id="${c.id}"><i class="far fa-comment" style="margin-right:10px;"></i> ${escapeHtml(c.title)}</div>`).join('')}</div><button class="close-modal-btn" id="closeHistoryModal">Close</button></div>`;
+        document.body.appendChild(modal);
+        modal.querySelectorAll('.history-item').forEach(el => {
+            el.onclick = () => { switchConversation(el.getAttribute('data-id')); modal.remove(); };
+        });
+        modal.querySelector('#closeHistoryModal').onclick = () => modal.remove();
+    }
+
+    // Profile with Cropper.js for image resize
+    function showProfileModal() {
+        const modal = document.createElement('div');
+        modal.className = 'modal-overlay';
+        modal.innerHTML = `
+            <div class="modal-card">
+                <h3 style="margin-bottom:16px;">Edit Profile</h3>
+                <div class="profile-pic-upload" id="profilePicArea">
+                    ${currentUser?.avatarUrl ? `<img src="${currentUser.avatarUrl}" style="width:100%;height:100%;object-fit:cover;">` : `<i class="fas fa-camera" style="font-size:32px;"></i>`}
+                </div>
+                <input type="file" id="profileImageInput" accept="image/*" style="display:none;">
+                <div id="cropSection" style="display:none;">
+                    <div class="crop-container"><img id="cropImage" class="crop-image-preview"></div>
+                    <button class="login-btn" id="cropConfirmBtn" style="margin:10px 0;">Crop & Save</button>
+                    <button class="close-modal-btn" id="cancelCropBtn">Cancel Crop</button>
+                </div>
+                <div class="input-group"><label>Full Name</label><input type="text" id="editName" value="${escapeHtml(currentUser?.name || '')}"></div>
+                <div class="input-group"><label>Phone</label><input type="text" id="editPhone" value="${escapeHtml(currentUser?.phone || '')}"></div>
+                <button class="login-btn" id="saveProfileModalBtn">Save Changes</button>
+                <button class="close-modal-btn" id="closeProfileModal">Cancel</button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        const picDiv = modal.querySelector('#profilePicArea');
+        const fileInput = modal.querySelector('#profileImageInput');
+        const cropSection = modal.querySelector('#cropSection');
+        const cropImg = modal.querySelector('#cropImage');
+        
+        picDiv.onclick = () => fileInput.click();
+        fileInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    cropImg.src = ev.target.result;
+                    cropSection.style.display = 'block';
+                    if(cropper) cropper.destroy();
+                    cropper = new Cropper(cropImg, { aspectRatio: 1, viewMode: 1, autoCropArea: 1 });
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+        modal.querySelector('#cropConfirmBtn').onclick = () => {
+            if(cropper) {
+                const canvas = cropper.getCroppedCanvas({ width: 200, height: 200 });
+                const croppedUrl = canvas.toDataURL();
+                picDiv.innerHTML = `<img src="${croppedUrl}" style="width:100%;height:100%;object-fit:cover;">`;
+                cropSection.style.display = 'none';
+                cropper.destroy();
+                cropper = null;
+            }
+        };
+        modal.querySelector('#cancelCropBtn').onclick = () => {
+            cropSection.style.display = 'none';
+            if(cropper) { cropper.destroy(); cropper = null; }
+        };
+        modal.querySelector('#saveProfileModalBtn').onclick = () => {
+            const newName = modal.querySelector('#editName').value.trim();
+            const newPhone = modal.querySelector('#editPhone').value.trim();
+            if(newName) currentUser.name = newName;
+            if(newPhone) currentUser.phone = newPhone;
+            const imgInside = picDiv.querySelector('img');
+            if(imgInside && imgInside.src && imgInside.src !== window.location.href) currentUser.avatarUrl = imgInside.src;
+            updateSidebarUI();
+            localStorage.setItem('deenify_user', JSON.stringify(currentUser));
+            renderMessages();
+            modal.remove();
+        };
+        modal.querySelector('#closeProfileModal').onclick = () => modal.remove();
+    }
+
+    function updateSidebarUI() {
+        const sideAvatar = document.getElementById('sideAvatar');
+        const sideName = document.getElementById('sideUserName');
+        const sidePhone = document.getElementById('sideUserPhone');
+        if(currentUser) {
+            sideName.innerText = currentUser.name;
+            sidePhone.innerText = currentUser.phone;
+            if(currentUser.avatarUrl) sideAvatar.innerHTML = `<img src="${currentUser.avatarUrl}" style="width:100%;height:100%;object-fit:cover;">`;
+            else sideAvatar.innerHTML = currentUser.name.charAt(0).toUpperCase();
+        }
+    }
+
+    function showContactModal() {
+        const modal = document.createElement('div');
+        modal.className = 'modal-overlay';
+        modal.innerHTML = `
+            <div class="modal-card" style="max-width:540px;">
+                <div style="text-align:center; margin-bottom:12px;"><i class="fas fa-mosque" style="font-size:48px; color:#2c6e5c;"></i></div>
+                <h3 style="margin-bottom:12px; text-align:center;">Siratul Jannah Foundation</h3>
+                <p style="font-size:14px; line-height:1.6; margin-bottom:16px;">এই চ্যাটবটটি সিরাতুল জান্নাহ ফাউন্ডেশন এর দীন ইসলাম App কর্তৃপক্ষ দ্বারা পরিচালিত ও নিয়ন্ত্রিত। এখানে আপনি ইসলামের বিভিন্ন গুরুত্বপূর্ণ বিষয়, আকীদা, আমল, ফিকহ, হাদিস, তাফসিরসহ দৈনন্দিন জীবনের নানা ইসলামি প্রশ্নের নির্ভরযোগ্য ও বিস্তারিত উত্তর খুঁজে পেতে পারেন। আমাদের লক্ষ্য হলো কুরআন ও সহীহ হাদিসের আলোকে সহজ, সাবলীল এবং প্রমাণভিত্তিক ব্যাখ্যা উপস্থাপন করা।</p>
+                <p style="font-size:14px; margin-bottom:20px;">ইনশাআল্লাহ, এই প্ল্যাটফর্মটি আপনার জ্ঞান অর্জনের একটি বিশ্বস্ত মাধ্যম হয়ে উঠবে।</p>
+                <div style="display:flex; justify-content:center;">
+                    <a href="${FACEBOOK_URL}" target="_blank" class="fb-icon-link"><i class="fab fa-facebook-f"></i> Official Facebook Page</a>
+                </div>
+                <button class="close-modal-btn" id="closeContactModalBtn" style="margin-top:24px;">Close</button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        modal.querySelector('#closeContactModalBtn').onclick = () => modal.remove();
+    }
+
+    function logoutWithConfirm() {
+        const modal = document.createElement('div');
+        modal.className = 'modal-overlay';
+        modal.innerHTML = `<div class="modal-card" style="max-width:350px; text-align:center;"><i class="fas fa-question-circle" style="font-size:48px; color:#e07c3c;"></i><h3 style="margin:16px 0 8px;">Logout?</h3><p>Are you sure you want to logout from Deenify?</p><div style="display:flex; gap:12px; margin-top:24px;"><button id="confirmLogoutBtn" class="login-btn" style="background:#b91c1c;">Yes, Logout</button><button id="cancelLogoutBtn" class="close-modal-btn">Cancel</button></div></div>`;
+        document.body.appendChild(modal);
+        modal.querySelector('#confirmLogoutBtn').onclick = () => { logout(); modal.remove(); };
+        modal.querySelector('#cancelLogoutBtn').onclick = () => modal.remove();
+    }
+    function logout() { localStorage.removeItem('deenify_user'); document.getElementById('loginOverlay').style.display='flex'; document.getElementById('mainChatUI').style.display='none'; currentUser = null; }
+
+    function initTheme() { const saved = localStorage.getItem('deenify_theme'); if(saved==='dark') document.body.classList.add('dark'); else document.body.classList.add('light'); updateThemeText(); }
+    function toggleTheme() { document.body.classList.toggle('dark'); document.body.classList.toggle('light'); const isDark = document.body.classList.contains('dark'); localStorage.setItem('deenify_theme', isDark ? 'dark' : 'light'); updateThemeText(); }
+    function updateThemeText() { const isDark = document.body.classList.contains('dark'); const span = document.getElementById('themeText'); if(span) span.innerText = isDark ? 'Light Mode' : 'Dark Mode'; const icon = document.querySelector('#themeOptionBtn i'); if(icon) icon.className = isDark ? 'fas fa-sun' : 'fas fa-moon'; }
+
+    function loginUser(name, phone) {
+        if(!name.trim() || !phone.trim()) return false;
+        currentUser = { name: name.trim(), phone: phone.trim(), avatarUrl: null };
+        const defaultId = 'init_' + Date.now();
+        conversations = [{ id: defaultId, title: 'Welcome', messages: [{ role: 'assistant', content: "Assalamu Alaikum. I am Deenify, your premium Islamic AI assistant. I provide clear, structured answers based on Quran and Sunnah. How may I help you today?" }] }];
+        activeConversationId = defaultId;
+        updateSidebarUI();
+        renderMessages();
+        document.getElementById('loginOverlay').style.display = 'none';
+        document.getElementById('mainChatUI').style.display = 'flex';
+        localStorage.setItem('deenify_user', JSON.stringify(currentUser));
+        return true;
+    }
+
+    window.onload = () => {
+        initTheme();
+        const savedUser = localStorage.getItem('deenify_user');
+        if(savedUser) { try { const u = JSON.parse(savedUser); if(u.name && u.phone) loginUser(u.name, u.phone); else { document.getElementById('loginOverlay').style.display='flex'; document.getElementById('mainChatUI').style.display='none'; } } catch(e) { document.getElementById('loginOverlay').style.display='flex'; document.getElementById('mainChatUI').style.display='none'; } }
+        else { document.getElementById('loginOverlay').style.display='flex'; document.getElementById('mainChatUI').style.display='none'; }
+        
+        document.getElementById('doLoginBtn').onclick = () => { const n=document.getElementById('loginName').value, p=document.getElementById('loginPhone').value; if(n&&p) loginUser(n,p); else alert("Please fill both fields"); };
+        document.getElementById('newChatSideBtn').onclick = startNewChat;
+        document.getElementById('newChatTopBtn').onclick = startNewChat;
+        document.getElementById('sendBtn').onclick = sendMessage;
+        document.getElementById('messageInput').addEventListener('keypress', e => { if(e.key === 'Enter') sendMessage(); });
+        document.getElementById('menuToggleBtn').onclick = () => document.getElementById('sidebarPanel').classList.toggle('open');
+        document.getElementById('profileOptionBtn').onclick = showProfileModal;
+        document.getElementById('themeOptionBtn').onclick = toggleTheme;
+        document.getElementById('historyOptionBtn').onclick = showHistoryModal;
+        document.getElementById('contactOptionBtn').onclick = showContactModal;
+        document.getElementById('logoutSideBtn').onclick = logoutWithConfirm;
+    };
+</script>
+</body>
+</html>
